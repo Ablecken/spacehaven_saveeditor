@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:SpaceHavenEditor.App"
+             xmlns:core="using:SpaceHavenEditor.Core"
+             x:Class="SpaceHavenEditor.App.BuildView"
+             x:DataType="app:MainViewModel">
+  <Grid DataContext="{Binding Build}" IsVisible="{Binding, Converter={x:Static ObjectConverters.IsNotNull}}" ColumnDefinitions="380,*" ColumnSpacing="12">
+    <ScrollViewer>
+      <StackPanel Spacing="8" Margin="12,0">
+        <TextBlock Text="Sandbox building" FontSize="20" FontWeight="SemiBold" Classes.changed="{Binding IsSandboxChanged}" />
+        <CheckBox Content="Turn on the game's sandbox menu" IsChecked="{Binding IsSandboxOn}" IsEnabled="{Binding HasSandbox}" />
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="Adds a Sandbox section to the build menu, with free resources and crew. The bottom button left of the build menu places objects at once, for free. Your crew still has to build hull." />
+        <TextBlock Classes="muted" Text="This save has no setting for it." IsVisible="{Binding !HasSandbox}" />
+
+        <TextBlock Text="Buildable area" FontSize="20" FontWeight="SemiBold" Margin="0,20,0,0" Classes.changed="{Binding IsAreaChanged}" />
+        <ComboBox ItemsSource="{Binding Ships}" SelectedItem="{Binding SelectedShip}" HorizontalAlignment="Stretch">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:Ship"><TextBlock Text="{Binding Name}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <ItemsControl ItemsSource="{Binding Sizes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="app:AreaChoice">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <RadioButton GroupName="Area" Content="{Binding Label}" IsChecked="{Binding IsPicked}" IsEnabled="{Binding IsPossible}" />
+                <TextBlock Classes="muted" Text="{Binding Problem}" VerticalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="In squares of 28 by 28 tiles. 3 x 3 is the biggest the game can handle. The area grows to the top right and top left of the map, and can't be made smaller here." />
+      </StackPanel>
+    </ScrollViewer>
+    <app:ShipMap Grid.Column="1" Ship="{Binding SelectedShip}" Area="{Binding AreaSize}" ClipToBounds="True" />
+  </Grid>
+</UserControl>

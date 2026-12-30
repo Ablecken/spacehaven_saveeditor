@@ -1,0 +1,47 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:SpaceHavenEditor.App"
+        xmlns:core="using:SpaceHavenEditor.Core"
+        x:Class="SpaceHavenEditor.App.TopUpWindow"
+        x:DataType="app:TopUpViewModel"
+        x:Name="Root"
+        Title="{Binding Title}" Width="560" Height="520" MinWidth="460" MinHeight="320"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="16">
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
+    <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="0,4,0,12"
+               Text="Adds what's missing so the ship's general storages have at least this many. Anything you already have enough of is left alone, and no storage is overfilled. Changes to this list are saved right away." />
+
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,12,0,0">
+      <TextBlock Classes="overfull" Text="{Binding Problem}" TextWrapping="Wrap" />
+      <Button Grid.Column="1" Content="Close" Click="OnClose" IsCancel="True" />
+      <Button Grid.Column="2" Classes="accent" Content="Top up" Command="{Binding TopUpCommand}" />
+    </Grid>
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,12,0,0">
+      <AutoCompleteBox ItemsSource="{Binding AddableItems}" SelectedItem="{Binding NewItem}" Text="{Binding NewItemText}" FilterMode="Contains"
+                       MinimumPrefixLength="0" PlaceholderText="Add an item to the list" ValueMemberBinding="{Binding Name, DataType=core:ItemInfo}">
+        <AutoCompleteBox.ItemTemplate>
+          <DataTemplate x:DataType="core:ItemInfo"><TextBlock Text="{Binding Name}" /></DataTemplate>
+        </AutoCompleteBox.ItemTemplate>
+      </AutoCompleteBox>
+      <Button Grid.Column="1" Content="Add" Command="{Binding AddCommand}" />
+    </Grid>
+
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="app:BasicRow">
+            <Grid ColumnDefinitions="*,120,Auto" ColumnSpacing="8" Margin="0,2,12,2">
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" />
+                <TextBlock Classes="muted" Text="{Binding Have}" VerticalAlignment="Center" />
+              </StackPanel>
+              <NumericUpDown Grid.Column="1" Value="{Binding Amount}" Minimum="1" Maximum="{x:Static app:StockViewModel.MaxCount}" FormatString="0" />
+              <Button Grid.Column="2" Content="Remove" Command="{Binding #Root.((app:TopUpViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

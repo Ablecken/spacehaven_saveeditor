@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:SpaceHavenEditor.App"
+             xmlns:core="using:SpaceHavenEditor.Core"
+             x:Class="SpaceHavenEditor.App.StorageView"
+             x:DataType="app:MainViewModel">
+  <Grid ColumnDefinitions="280,*,370">
+    <DockPanel Margin="0,0,12,0">
+      <ComboBox DockPanel.Dock="Top" Margin="0,0,0,8" ItemsSource="{Binding Ships}" SelectedItem="{Binding SelectedShip}" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="core:Ship">
+            <TextBlock>
+              <Run Text="{Binding Name}" /><Run Text=" (" /><Run Text="{Binding Owner}" /><Run Text=")" />
+            </TextBlock>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button DockPanel.Dock="Bottom" Content="Top up basics..." Click="OnTopUp" IsEnabled="{Binding CanTopUp}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,8,0,0" />
+      <TextBox DockPanel.Dock="Top" Text="{Binding Filter}" PlaceholderText="Find an item or device" Margin="0,0,0,8" />
+      <ListBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="app:DeviceViewModel">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="muted" Text="{Binding Place}" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Margin="8,0" Text="{Binding Summary}" VerticalAlignment="Center" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+
+    <app:ShipMap x:Name="Map" Grid.Column="1" Ship="{Binding SelectedShip}" Selected="{Binding SelectedDevice.Device}" ClipToBounds="True" />
+
+    <ScrollViewer Grid.Column="2" Padding="12,0">
+      <StackPanel DataContext="{Binding SelectedDevice}" IsVisible="{Binding, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="8">
+        <TextBlock Text="{Binding Label}" FontSize="20" FontWeight="SemiBold" />
+        <ItemsControl ItemsSource="{Binding Containers}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="app:ContainerViewModel">
+              <StackPanel Spacing="6" Margin="0,0,0,18">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="1" Text="{Binding Total}" Classes.overfull="{Binding IsOverfull}" />
+                </Grid>
+                <TextBlock Classes="overfull" IsVisible="{Binding IsOverfull}" TextWrapping="Wrap"
+                           Text="Over capacity. The crew can't put anything else in here until it drops below the limit." />
+                <Grid ColumnDefinitions="*,110,Auto" ColumnSpacing="6" IsVisible="{Binding CanAdd}">
+                  <AutoCompleteBox ItemsSource="{Binding AddableItems}" SelectedItem="{Binding NewItem}" Text="{Binding NewItemText}" FilterMode="Contains"
+                                   MinimumPrefixLength="0" PlaceholderText="Add an item" ValueMemberBinding="{Binding Name, DataType=core:ItemInfo}">
+                    <AutoCompleteBox.ItemTemplate>
+                      <DataTemplate x:DataType="core:ItemInfo"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                    </AutoCompleteBox.ItemTemplate>
+                  </AutoCompleteBox>
+                  <NumericUpDown Grid.Column="1" Value="{Binding NewCount}" Minimum="1" Maximum="{x:Static app:StockViewModel.MaxCount}" FormatString="0" />
+                  <Button Grid.Column="2" Content="Add" Command="{Binding AddCommand}" />
+                </Grid>
+                <Button Content="Move items..." Click="OnMove" IsVisible="{Binding IsStorage}" />
+                <ItemsControl ItemsSource="{Binding Stocks}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="app:StockViewModel">
+                      <Grid ColumnDefinitions="*,120" Margin="0,2">
+                        <StackPanel VerticalAlignment="Center">
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding Name}" Classes.changed="{Binding IsChanged}" />
+                            <TextBlock Classes="muted" Text="{Binding Id}" VerticalAlignment="Center" />
+                          </StackPanel>
+                          <TextBlock Classes="muted" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                        <NumericUpDown Grid.Column="1" Value="{Binding Count}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" FormatString="0" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

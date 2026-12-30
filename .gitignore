@@ -1,0 +1,54 @@
+# Build output. The root bin folder also holds the built exe, its settings
+# and the safe backups of real saves, so none of it belongs in the repo.
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+publish/
+*.binlog
+
+# What the editor writes next to its exe, in case it's run from somewhere else
+Backups/
+settings.json
+settings.unreadable.json
+basics.json
+game-folder.txt
+
+# Space Haven saves, backups and game files
+savegames/
+backup-*.zip
+cloudZipFile.zip
+spacehaven.jar
+*.editing
+*.tmp
+
+# Tests
+TestResults/
+*.trx
+coverage*.xml
+*.coverage
+
+# Visual Studio, Rider, VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.DotSettings.user
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# Local tool config with paths on this PC
+.mcp.json
+.claude/settings.local.json
+
+# Secrets
+.env
+*.pfx
+*.snk
+
+# Windows and macOS
+[Tt]humbs.db
+[Dd]esktop.ini
+.DS_Store
