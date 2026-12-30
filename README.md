@@ -2,7 +2,9 @@
 
 Give yourself credits, change what's in your storages, edit your crew, build for free, and roll back when you go too far. Everything is shown by name, on a map laid out like the game.
 
-![The Storage tab](docs/storage.png)
+![The Storage tab](docs/storage.png)  
+
+This was created fully by Claude code (including this README). I had an issue with a save game that I needed to fix to be able to load and I decided to see what Claude could do.
 
 ## Quick start
 
