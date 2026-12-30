@@ -110,7 +110,87 @@ public sealed class BuildTests : IDisposable
         Assert.Equal([new(34, 30), Squares(2, 2), Squares(2, 3), Squares(3, 2), Squares(3, 3)], sizes);
     }
 
+    /// <summary>TESTER as an asteroid base of 3 x 3 in a station game, away from the asteroid.</summary>
+    private static readonly string BaseXml = Xml.Replace("gm=\"1\"", "gm=\"2\"").Replace("x=\"110\" y=\"160\"", "x=\"10\" y=\"10\"")
+        .Replace("sid=\"1\" sx=\"28\" sy=\"28\"", "sid=\"1\" sta=\"1\" sx=\"84\" sy=\"84\"")
+        .Replace("<settings owner=", "<station type=\"Asteroid\" sx=\"84\" sy=\"84\" />\n      <settings owner=");
+
     [Fact]
-    public void Stations_have_no_area_to_change() =>
-        Assert.Null(Load(Xml.Replace("sid=\"1\"", "sid=\"1\" sta=\"1\"")).Ships[0].Area);
+    public void Base_grows_together_with_its_map_of_the_rock()
+    {
+        var save = Load(BaseXml);
+        save.Ships[0].Area!.Resize(Squares(4, 4));
+        save.Save(_fixture.Backups);
+        Assert.Equal(BaseXml.Replace("sx=\"84\" sy=\"84\"", "sx=\"112\" sy=\"112\""), File.ReadAllText(save.Path));
+    }
+
+    [Fact]
+    public void Only_a_base_in_a_station_game_can_be_four_squares_long()
+    {
+        Assert.Equal([Squares(3, 3), Squares(3, 4), Squares(4, 3), Squares(4, 4)], Load(BaseXml).Ships[0].Area!.Options().Select(o => o.Size));
+        Assert.Equal([Squares(3, 3)], Load(BaseXml.Replace("gm=\"2\"", "gm=\"1\"")).Ships[0].Area!.Options().Select(o => o.Size));
+        Assert.Equal(9, Load(Xml.Replace("gm=\"1\"", "gm=\"2\"")).Ships[0].Area!.Options().Count);
+    }
+
+    [Fact]
+    public void Bases_and_ships_do_not_share_squares()
+    {
+        // The ship is at tile 10, 200.
+        var ship = "    <ship sid=\"2\" sx=\"28\" sy=\"28\" ox=\"-6080\" oy=\"3360\" sname=\"OTHER\"><settings owner=\"Player\" /></ship>\n  </ships>";
+        var save = Load(BaseXml.Replace("  </ships>", ship));
+        Assert.Null(Problem(save, 4, 4));
+        Assert.Null(save.Ships[1].Area!.Options().Single(o => o.Size == Squares(3, 3)).Problem);
+    }
+
+    [Fact]
+    public void Station_without_a_map_of_rock_does_not_get_one()
+    {
+        var xml = Xml.Replace("sid=\"1\"", "sid=\"1\" sta=\"1\"").Replace("<settings owner=", "<station type=\"Normal\" />\n      <settings owner=");
+        var save = Load(xml);
+        save.Ships[0].Area!.Resize(Squares(2, 1));
+        save.Save(_fixture.Backups);
+        Assert.Equal(xml.Replace("sx=\"28\"", "sx=\"56\""), File.ReadAllText(save.Path));
+    }
+
+    [Fact]
+    public void Ground_of_a_base_tells_open_squares_from_rock_and_minerals()
+    {
+        // 64 is restricted, 256 unclaimed, and 4096 counts the devices that need the square clear.
+        var save = Load(BaseXml.Replace("<e x=\"5\" y=\"5\" m=\"60\" />", """
+            <e x="5" y="5" m="100" /><e x="5" y="5" m="60" />
+            <e x="1" y="1" m="100" />
+            <e x="2" y="1" m="101" sh="64" />
+            <e x="3" y="1" m="102" />
+            <e x="4" y="1" m="103" />
+            <e x="1" y="2" m="100" sh="64" /><e x="1" y="2" m="104" sh="64" />
+            <e x="2" y="2" m="100" sh="320" /><e x="3" y="2" m="100" sh="320" />
+            <e x="2" y="2" m="105" sh="320"><l x="3" y="2" sh="320" /></e>
+            <e x="4" y="2" m="101" sh="320" />
+            <e x="1" y="3" m="100" sh="320" />
+            <e x="2" y="3" m="-2" sh="320" />
+            <e x="3" y="3" m="100" sh="4160" />
+            <e x="0" y="0" m="-2" sh="61504" />
+            """));
+        var salvage = new Ground(GroundKind.Salvage, "Salvage", false);
+        var unclaimed = new Ground(GroundKind.Unclaimed, "Unclaimed area", false);
+        var open = new Ground(GroundKind.Open, "Open ground", true);
+        Assert.Equal(new Dictionary<Tile, Ground>
+        {
+            [new(1, 1)] = open,
+            [new(2, 1)] = new(GroundKind.Rock, "Rock", true),
+            [new(3, 1)] = open,
+            [new(4, 1)] = open,
+            [new(1, 2)] = new(GroundKind.Energium, "Energium", true),
+            [new(2, 2)] = salvage,
+            [new(3, 2)] = salvage,
+            [new(4, 2)] = new(GroundKind.Rock, "Rock", false),
+            [new(1, 3)] = unclaimed,
+            [new(2, 3)] = unclaimed,
+            [new(3, 3)] = new(GroundKind.Blocked, "Blocked", true),
+        }, save.Ships[0].Ground);
+        Assert.False(save.HasChanges);
+    }
+
+    [Fact]
+    public void Ship_in_space_has_no_ground() => Assert.Empty(Load(Xml.Replace("m=\"60\"", "m=\"-2\" sh=\"320\"")).Ships[0].Ground);
 }

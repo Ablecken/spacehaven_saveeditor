@@ -19,6 +19,7 @@ public sealed class Fixture : IDisposable
           <Product>
             <product eid="1" type="Elementary" item="100"><name tid="1"/></product>
             <product eid="2" type="Process" item="0"><name tid="2"/></product>
+            <product eid="158" type="Process" item="0"><name tid="158"/></product>
           </Product>
           <Item>
             <item mid="10"><name tid="10"/><fabricateable/><weapon weaponSkillLevel="3"/><backPackItem/></item>
@@ -48,6 +49,13 @@ public sealed class Fixture : IDisposable
             <me mid="60"><objectInfo><name tid="60"/></objectInfo></me>
             <me mid="61"><data><stores capacity="8"/></data><objectInfo><name tid="61"/></objectInfo></me>
             <me mid="62"><data><stores capacity="5"/></data><objectInfo><name tid="62"/></objectInfo></me>
+            <me mid="100"><data><l type="Ground"><element isHullRubble="false"><topGround aid="null"/></element></l></data></me>
+            <me mid="101"><data><l type="Ground"><element isHullRubble="false"><topGround aid="rock"/></element></l></data></me>
+            <me mid="102"><data><l type="Ground"><element isHullRubble="true"><topGround aid="bits"/></element></l></data></me>
+            <me mid="103"><data><l type="Asteroid"><element/></l></data></me>
+            <me mid="104"><data><l type="Object"><element><mineOrSalvage type="SurfaceEnergium"/></element></l></data><objectInfo><name tid="104"/></objectInfo></me>
+            <me mid="105"><linked><l id="106"/></linked><objectInfo><name tid="104"/></objectInfo></me>
+            <me mid="106"><data><l type="Object"><element><mineOrSalvage type="DroneRubble"/></element></l></data></me>
           </Element>
         </data>
         """), GameLibrary.ParseTexts("""
@@ -56,7 +64,7 @@ public sealed class Fixture : IDisposable
         <t id="60"><EN>X1 Wall</EN></t><t id="61"><EN>Medical Cabinet</EN></t><t id="62"><EN>Autoturret</EN></t>
         <t id="70"><SV>Hjälte</SV><EN>Hero</EN></t><t id="71"><EN>Brave.</EN></t><t id="72"><EN>Wimp</EN></t>
         <t id="80"><EN>Wound</EN></t><t id="81"><EN>Heard a joke</EN></t><t id="82"><EN>My friend died</EN></t><t id="83"><EN>Hungry</EN></t>
-        <t id="14"><EN>Vest</EN></t><t id="90"><EN>Halo</EN></t><t id="91"><EN>Chips</EN></t><t id="92"><EN>Mining +1</EN></t><t id="212"><EN>Zest</EN></t><t id="1414"><EN>Mining</EN></t>
+        <t id="14"><EN>Vest</EN></t><t id="104"><EN>Mineable Object</EN></t><t id="158"><EN>Energium</EN></t><t id="90"><EN>Halo</EN></t><t id="91"><EN>Chips</EN></t><t id="92"><EN>Mining +1</EN></t><t id="212"><EN>Zest</EN></t><t id="1414"><EN>Mining</EN></t>
         """));
 
     public const string Xml = """

@@ -5,7 +5,7 @@ namespace SpaceHavenEditor.Core;
 internal static class ShipReader
 {
     /// <summary>Marks the edge of the buildable area, not a part of the ship.</summary>
-    private const int BoundaryType = -2;
+    internal const int BoundaryType = -2;
 
     private sealed record Found(string Name, Tile Position, List<Tile> Footprint, List<Container> Containers);
 
@@ -54,6 +54,7 @@ internal static class ShipReader
             Name = (string?)ship.Attribute("sname") ?? "Unnamed ship",
             Owner = (string?)ship.Element("settings")?.Attribute("owner") ?? "Unknown",
             Tiles = tiles,
+            Ground = GroundReader.Read(ship, library),
             Area = area,
             Devices = devices.OrderByDescending(d => d.IsStorage).ThenBy(d => d.Name).ThenBy(d => d.Number).ToList(),
         };
@@ -79,7 +80,7 @@ internal static class ShipReader
         }
     }
 
-    private static Tile Position(XElement element) => new(element.Int("x"), element.Int("y"));
+    internal static Tile Position(XElement element) => new(element.Int("x"), element.Int("y"));
 
     private static TileKind Classify(string? partType, string? name) => (partType, name) switch
     {

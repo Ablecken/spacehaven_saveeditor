@@ -14,7 +14,10 @@ public sealed class Ship
     public required IReadOnlyDictionary<Tile, TileKind> Tiles { get; init; }
     public required IReadOnlyList<Device> Devices { get; init; }
 
-    /// <summary>Null for stations and for ships that aren't the player's.</summary>
+    /// <summary>The squares of an asteroid base with nothing built on them. Empty for anything that isn't on an asteroid.</summary>
+    public required IReadOnlyDictionary<Tile, Ground> Ground { get; init; }
+
+    /// <summary>Null for ships that aren't the player's.</summary>
     public BuildArea? Area { get; init; }
 
     public bool IsPlayers => Owner == "Player";

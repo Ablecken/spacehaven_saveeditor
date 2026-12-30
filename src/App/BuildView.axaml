@@ -14,7 +14,7 @@
         <TextBlock Classes="muted" Text="This save has no setting for it." IsVisible="{Binding !HasSandbox}" />
 
         <TextBlock Text="Buildable area" FontSize="20" FontWeight="SemiBold" Margin="0,20,0,0" Classes.changed="{Binding IsAreaChanged}" />
-        <ComboBox ItemsSource="{Binding Ships}" SelectedItem="{Binding SelectedShip}" HorizontalAlignment="Stretch">
+        <ComboBox ItemsSource="{Binding Ships}" SelectedItem="{Binding SelectedShip}" IsVisible="{Binding HasShips}" HorizontalAlignment="Stretch">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="core:Ship"><TextBlock Text="{Binding Name}" /></DataTemplate>
           </ComboBox.ItemTemplate>
@@ -29,8 +29,23 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBlock Classes="muted" TextWrapping="Wrap"
-                   Text="In squares of 28 by 28 tiles. 3 x 3 is the biggest the game can handle. The area grows to the top right and top left of the map, and can't be made smaller here." />
+        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding SizeHint}" />
+
+        <StackPanel Spacing="4" Margin="0,20,0,0" IsVisible="{Binding HasLegend}">
+          <TextBlock Text="On the map" FontSize="20" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding Legend}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="app:LegendEntry">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,2">
+                  <Border Width="16" Height="16" CornerRadius="3" Background="{Binding Color}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Squares}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="The numbers are squares. Empty space inside the outline is fine to build in too. Point at a square to see what it is. This is how it was when you saved the game." />
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
     <app:ShipMap Grid.Column="1" Ship="{Binding SelectedShip}" Area="{Binding AreaSize}" ClipToBounds="True" />

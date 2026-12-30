@@ -17,14 +17,16 @@ public readonly record struct AreaSize(int X, int Y)
 /// <param name="Problem">Why this size can't be picked, or null when it can.</param>
 public sealed record AreaOption(AreaSize Size, string? Problem);
 
-/// <summary>The buildable area of one of the player's ships. It only grows, so nothing already built can fall outside.</summary>
+/// <summary>The buildable area of one of the player's ships or bases. It only grows, so nothing already built can fall outside.</summary>
 public sealed class BuildArea
 {
     private readonly XElement _ship;
     private readonly Sector _sector;
 
-    internal BuildArea(XElement ship, Sector sector)
+    internal BuildArea(XElement ship, Sector sector, int longestSide)
     {
+        LongestSide = longestSide;
+        IsBase = ship.Int("sta") == 1;
         _ship = ship;
         _sector = sector;
         SavedSize = Size = new AreaSize(ship.Int("sx"), ship.Int("sy"));
@@ -36,14 +38,20 @@ public sealed class BuildArea
     /// <summary>Where the ship's tile 0, 0 is in the sector. The area grows away from it.</summary>
     internal Tile Corner { get; }
 
+    /// <summary>A station or asteroid base, which never flies anywhere.</summary>
+    public bool IsBase { get; }
+
+    /// <summary>The most squares it can have in either direction.</summary>
+    public int LongestSide { get; }
+
     public AreaSize SavedSize { get; }
     public AreaSize Size { get; private set; }
     public bool IsChanged => Size != SavedSize;
 
     /// <summary>The current size and every bigger one the game has, including those there is no room for.</summary>
     public IReadOnlyList<AreaOption> Options() =>
-        (from y in Enumerable.Range(1, Sector.LongestSide)
-         from x in Enumerable.Range(1, Sector.LongestSide)
+        (from y in Enumerable.Range(1, LongestSide)
+         from x in Enumerable.Range(1, LongestSide)
          let size = new AreaSize(x * AreaSize.Square, y * AreaSize.Square)
          where size.X >= SavedSize.X && size.Y >= SavedSize.Y
          select size)
@@ -63,6 +71,11 @@ public sealed class BuildArea
     {
         _ship.SetAttributeValue("sx", Size.X);
         _ship.SetAttributeValue("sy", Size.Y);
+
+        // An asteroid base keeps a map of its rock, which has to be as big as the base. The new part has no rock.
+        if (_ship.Element("station") is not { } station || station.Attribute("sx") is null) return;
+        station.SetAttributeValue("sx", Size.X);
+        station.SetAttributeValue("sy", Size.Y);
     }
 }
 
@@ -70,7 +83,13 @@ public sealed class BuildArea
 internal sealed class Sector
 {
     /// <summary>The jump screen has no room for a longer ship, and the game gives all of the player's ships this many squares together.</summary>
-    public const int LongestSide = 3, SharedSquares = 9;
+    private const int LongestShip = 3, SharedSquares = 9;
+
+    /// <summary>A base in a station game stays where it is, so the jump screen doesn't limit it. This is the biggest that was tried in the game.</summary>
+    private const int LongestHomeBase = 4;
+
+    /// <summary>The save's number for a game that is played from a base.</summary>
+    private const int StationGame = 2;
 
     private readonly Dictionary<XElement, BuildArea> _areas = [];
     private readonly List<(string Name, BuildArea Area)> _everything = [];
@@ -82,12 +101,12 @@ internal sealed class Sector
         var space = game.Element("space");
         _size = space is null ? default : new AreaSize(space.Int("sx"), space.Int("sy"));
         _asteroids = (space?.Elements("e") ?? []).Where(e => e.Int("m") > 0).Select(e => new Tile(e.Int("x"), e.Int("y"))).ToList();
+        var longestBase = game.Element("settings")?.Int("gm") == StationGame ? LongestHomeBase : LongestShip;
         foreach (var ship in game.Element("ships")!.Elements("ship"))
         {
-            var area = new BuildArea(ship, this);
+            var area = new BuildArea(ship, this, ship.Int("sta") == 1 ? longestBase : LongestShip);
             _everything.Add(((string?)ship.Attribute("sname") ?? "another ship", area));
-            // Stations have their own rules for size.
-            if ((string?)ship.Element("settings")?.Attribute("owner") == "Player" && ship.Int("sta") != 1) _areas[ship] = area;
+            if ((string?)ship.Element("settings")?.Attribute("owner") == "Player") _areas[ship] = area;
         }
     }
 
@@ -95,8 +114,9 @@ internal sealed class Sector
 
     public string? FindProblem(BuildArea area, AreaSize size)
     {
-        var squares = size.Squares + _areas.Values.Where(a => a != area).Sum(a => a.Size.Squares);
-        if (squares > SharedSquares) return $"Your ships can only have {SharedSquares} squares together";
+        // Like the game, this leaves bases out of the count.
+        var squares = size.Squares + _areas.Values.Where(a => a != area && !a.IsBase).Sum(a => a.Size.Squares);
+        if (!area.IsBase && squares > SharedSquares) return $"Your ships can only have {SharedSquares} squares together";
 
         var (left, bottom) = area.Corner;
         if (_size != default && (left + size.X > _size.X || bottom + size.Y > _size.Y)) return "Too close to the edge of the sector";

@@ -108,13 +108,20 @@ The lists have what the game's own loadout screen offers, and new gear is in per
 - Your crew still has to build hull, with real materials.
 - Untick it and save to turn it off again. Everything you built stays.
 
-**Buildable area** is the space your ship can grow into, shown as the outline on the map:
+**Buildable area** is the space your ship or base can grow into, shown as the outline on the map:
 
 - Sizes are in squares of 28 by 28 tiles. The game allows 3 × 3 at most, and 9 squares for all your ships together.
 - The new space is added at the top right and top left of the map. The ship itself doesn't move.
 - A size is greyed out when an asteroid, another ship or the edge of the sector is in the way. Fly somewhere emptier and save there.
 - It can't be made smaller here. The game can do that, and can also move the ship within its area: when you drop out of hyperspace, drag the ship to **Undeployed**.
-- Stations and asteroid bases aren't listed, because their area works differently.
+
+Stations and asteroid bases have a buildable area too, with a few differences:
+
+- In a game you play from a base, it can be up to 4 × 4. It doesn't count towards the 9 squares for your ships.
+- The new space has no rock in it. You build hull out into it, like you would on a ship.
+- A base can't fly somewhere emptier. If something is in the way, play on until it has drifted off, then save.
+- It can't be made smaller again, in the game or here. Restore a backup if you change your mind.
+- The map's colors show what is on each free square of the asteroid: open ground you can build on, rock, each kind of mineral, salvage, an area you still have to claim, or a square that is blocked by something next to it. The list under the sizes says which color is which. Point at a square to see what it is.
 
 ## Backups
 

@@ -17,6 +17,8 @@ public sealed partial class GameLibrary
     private readonly Dictionary<int, string> _devices = [];
     private readonly Dictionary<int, int> _capacities = [];
     private readonly Dictionary<int, string?> _partTypes = [];
+    private readonly HashSet<int> _rocks = [];
+    private readonly Dictionary<int, Ground> _deposits = [];
     private readonly Dictionary<int, string> _injuries = [];
     private readonly Dictionary<int, string> _badMoods = [];
     private readonly Dictionary<GearSlot, IReadOnlyList<GearInfo>> _gear;
@@ -67,12 +69,20 @@ public sealed partial class GameLibrary
         {
             if (Name(element.Element("objectInfo"), texts) is { } name) _devices[id] = name;
 
-            _partTypes[id] = (string?)element.Element("data")?.Element("l")?.Attribute("type");
+            var part = element.Element("data")?.Element("l");
+            _partTypes[id] = (string?)part?.Attribute("type");
 
-            // The storage definition usually sits on one of the parts a device is built from.
-            var parts = element.Element("linked")?.Elements("l").Select(l => elements.GetValueOrDefault(l.Int("id"))) ?? [];
-            var stores = parts.Prepend(element).Select(e => e?.Descendants("stores").FirstOrDefault()).FirstOrDefault(s => s is not null);
+            // Ground with something on top is solid rock, except for the bits left lying around where hull was.
+            if (_partTypes[id] == "Ground" && part!.Element("element") is { } ground
+                && ((string?)ground.Element("topGround")?.Attribute("aid") ?? "null") != "null" && (string?)ground.Attribute("isHullRubble") != "true")
+                _rocks.Add(id);
+
+            // The definition of a storage or a mineral usually sits on one of the parts something is built from.
+            var parts = element.Element("linked")?.Elements("l").Select(l => elements.GetValueOrDefault(l.Int("id"))).Prepend(element).ToList() ?? [element];
+            var stores = parts.Select(e => e?.Descendants("stores").FirstOrDefault()).FirstOrDefault(s => s is not null);
             if (stores is not null) _capacities[id] = stores.Int("capacity");
+            var deposit = parts.Select(e => e?.Descendants("mineOrSalvage").FirstOrDefault()).FirstOrDefault(d => d is not null);
+            if (deposit is not null) _deposits[id] = DepositOf((string?)deposit.Attribute("type"));
         }
 
         // A condition that takes health away and heals with time is an injury or illness; the rest are moods and states.
@@ -139,7 +149,26 @@ public sealed partial class GameLibrary
     /// <summary>The game's own category for a single-part element, such as Hull, Wall, Floor or Object.</summary>
     public string? PartType(int deviceId) => _partTypes.GetValueOrDefault(deviceId);
 
+    /// <summary>The bare surface or edge of an asteroid, or the rock on it.</summary>
+    public bool IsGround(int elementId) => PartType(elementId) is "Ground" or "Asteroid";
+
+    /// <summary>Solid rock, which has to be drilled out before anything can be built there.</summary>
+    public bool IsRock(int elementId) => _rocks.Contains(elementId);
+
+    /// <summary>The minerals or salvage an element consists of, or null for anything else.</summary>
+    public Ground? Deposit(int elementId) => _deposits.GetValueOrDefault(elementId);
+
     public int? Capacity(int deviceId) => _capacities.TryGetValue(deviceId, out var capacity) ? capacity : null;
+
+    /// <summary>The game's code, not its data, says which item comes out of each type.</summary>
+    private Ground DepositOf(string? type) => type switch
+    {
+        "SurfaceBasicOre" => new Ground(GroundKind.BasicOre, ItemName(3513), true),
+        "SurfaceExoticOre" => new Ground(GroundKind.ExoticOre, ItemName(3512), true),
+        "SurfaceEnergium" => new Ground(GroundKind.Energium, ItemName(158), true),
+        "SurfaceHyperium" => new Ground(GroundKind.Hyperium, ItemName(172), true),
+        _ => new Ground(GroundKind.Salvage, "Salvage", true),
+    };
 
     private IReadOnlyList<GearInfo> GearFor(GearSlot slot, XElement haven) =>
         Section(haven, "Item").Where(i => _items.ContainsKey(i.Int("mid")) && Fits(i, slot))
