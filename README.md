@@ -179,20 +179,41 @@ The editor uses the first of these that has the game in it:
 
 To open another folder just once, start the editor with it: `SpaceHavenEditor.exe "D:\Games\SpaceHaven"`.
 
-## Build it
+## Build it yourself
 
-You need the .NET 10 SDK. Close the editor first, or the exe can't be replaced.
+You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). You don't need Visual Studio, or the game to be installed.
 
-    dotnet test
-    dotnet publish src/App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o bin
+1. Get the source. Either clone it, or use **Code > Download ZIP** on GitHub and unzip it:
 
-The exe ends up in `bin`, which isn't in the repository.
+       git clone https://github.com/Ablecken/spacehaven_saveeditor.git
 
-To also check that every real save in a game folder is read and written back unchanged, set `SPACEHAVEN_DIR` to that folder before running the tests. This never writes to the folder.
+2. Open a terminal in that folder, the one with `SpaceHavenEditor.slnx` in it.
+3. Close the editor if it's running, or the exe can't be replaced.
+4. Build the exe. The first time takes longer, because it downloads the packages it needs:
+
+       dotnet publish src/App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o bin
+
+5. Run `bin\SpaceHavenEditor.exe`.
+
+The exe is about 47 MB because .NET is packed inside it, so it runs on a PC that doesn't have .NET. It's the only file you need. Any `.pdb` files next to it are debug info that comes with the packages, and you can delete them.
+
+### Working on the code
+
+| Command | What it does |
+| --- | --- |
+| `dotnet run --project src/App` | Builds and starts the editor without making the single exe |
+| `dotnet test` | Runs the tests |
 
 - `src/Core` reads and writes saves.
 - `src/App` is the window, made with Avalonia.
 - `tests` has the tests for `src/Core`.
+
+You can also open `SpaceHavenEditor.slnx` in an IDE that supports .NET 10.
+
+To also check that every real save in a game folder is read and written back unchanged, set `SPACEHAVEN_DIR` to that folder before running the tests. This never writes to the folder. In PowerShell:
+
+    $env:SPACEHAVEN_DIR = "C:\Program Files (x86)\Steam\steamapps\common\SpaceHaven"
+    dotnet test
 
 ## License
 
