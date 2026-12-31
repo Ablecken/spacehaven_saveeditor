@@ -26,6 +26,7 @@ public sealed class InstalledGameTests(Xunit.Abstractions.ITestOutputHelper outp
                 Assert.DoesNotContain(person.Gear, g => g.ItemId is { } id && library.ItemName(id).StartsWith("Unknown item"));
                 output.WriteLine($"{person.FullName}: {string.Join(", ", person.Gear.Select(g => g.ItemId is { } id ? library.ItemName(id) : "-"))}; {string.Join(", ", person.BadMoods)}");
             }
+            foreach (var a in save.Aliens) output.WriteLine($"{slot.Name}: {a.Ship}: {a.Summary}. {string.Join(" ", a.Details)}");
             output.WriteLine($"{slot.Name}: {save.Ships.Count} ships, {stocks.Count} stocks");
         }
         foreach (var d in SaveFile.Load(saves[0].GameFile, library).Ships.First(s => s.IsPlayers).Devices)

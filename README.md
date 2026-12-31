@@ -22,6 +22,19 @@ The game only reads a save when you load it. If you save in the game before load
 
 Type a new amount in **Credits** at the top, up to 999,999,999.
 
+## Alien warning
+
+If there are aliens on any of your own ships, stations or bases, a box with a ⚠ next to **Credits** says how many, what kind and on which ship. Point at it to see more about the parasites. There's no box when there are none, and it doesn't tell you about aliens on other ships, such as derelicts.
+
+It counts:
+
+- Parasites that are hiding, awake or on someone's face. The game doesn't show you where these are.
+- Corpses with a parasite in them. They hatch unless the room is colder than 8 °C.
+- People with a spore infection, even when the game hasn't shown you yet. When it bursts, it can spread to anyone nearby.
+- Living aliens and their eggs, hives, evolving cores and caves.
+
+You can remove the parasites on the **Crew** tab. The editor doesn't remove other aliens.
+
 ## Storage
 
 Pick a ship at the top left. Your own ships are listed first, followed by any others in the save. Then pick a device in the list or click it on the map.
@@ -81,6 +94,17 @@ Pick someone on the left. The list has your own crew, on whichever ship or shutt
 If someone's skill was 0, the game had turned that job off for them. Turn it on again in the game's crew menu.
 
 Health and rest can't be typed in, because the game works them out again when it loads the save. Healing and clearing tiredness change what it works them out from.
+
+### Parasites
+
+**Remove all parasites**, under the list of people, gets rid of every parasite on your ships, bases and shuttles when you save. The line under it says what there is to remove:
+
+- Parasites that are loose, even the ones still hiding.
+- Parasites that haven't hatched yet. The corpse they're in stays.
+- A parasite on someone's face. They wake up again.
+- Spore infections.
+
+It's greyed out when there are none. New ones can still come from aliens you kill later.
 
 ### Augmentations
 

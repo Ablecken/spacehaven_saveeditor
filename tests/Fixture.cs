@@ -43,7 +43,13 @@ public sealed class Fixture : IDisposable
             <augment id="91"><name tid="91"/><subItems><l augment="92"/></subItems></augment>
             <augment id="92"><name tid="92"/><skillBoosts><l skill="Mining" levels="1"/></skillBoosts></augment>
           </Augmentation>
+          <Monster>
+            <monster cid="989"><monsterName tid="989"/><monsterType type="Monster1"/></monster>
+            <monster cid="994"><monsterName/><monsterType type="Egg"/></monster>
+            <monster cid="4298"><monsterName tid="8044"/><monsterType type="Hallucination"/></monster>
+          </Monster>
           <Element>
+            <me mid="107"><data><l type="Object"><element><preHive/></element></l></data></me>
             <me mid="50"><linked><l id="51"/></linked><objectInfo><name tid="50"/></objectInfo></me>
             <me mid="51"><data><stores capacity="250"/></data></me>
             <me mid="60"><objectInfo><name tid="60"/></objectInfo></me>
@@ -64,7 +70,7 @@ public sealed class Fixture : IDisposable
         <t id="60"><EN>X1 Wall</EN></t><t id="61"><EN>Medical Cabinet</EN></t><t id="62"><EN>Autoturret</EN></t>
         <t id="70"><SV>Hjälte</SV><EN>Hero</EN></t><t id="71"><EN>Brave.</EN></t><t id="72"><EN>Wimp</EN></t>
         <t id="80"><EN>Wound</EN></t><t id="81"><EN>Heard a joke</EN></t><t id="82"><EN>My friend died</EN></t><t id="83"><EN>Hungry</EN></t>
-        <t id="14"><EN>Vest</EN></t><t id="104"><EN>Mineable Object</EN></t><t id="158"><EN>Energium</EN></t><t id="90"><EN>Halo</EN></t><t id="91"><EN>Chips</EN></t><t id="92"><EN>Mining +1</EN></t><t id="212"><EN>Zest</EN></t><t id="1414"><EN>Mining</EN></t>
+        <t id="14"><EN>Vest</EN></t><t id="989"><EN>Crawler</EN></t><t id="8044"><EN>Hallucination</EN></t><t id="104"><EN>Mineable Object</EN></t><t id="158"><EN>Energium</EN></t><t id="90"><EN>Halo</EN></t><t id="91"><EN>Chips</EN></t><t id="92"><EN>Mining +1</EN></t><t id="212"><EN>Zest</EN></t><t id="1414"><EN>Mining</EN></t>
         """));
 
     public const string Xml = """

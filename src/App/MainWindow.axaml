@@ -4,7 +4,7 @@
         xmlns:core="using:SpaceHavenEditor.Core"
         x:Class="SpaceHavenEditor.App.MainWindow"
         x:DataType="app:MainViewModel"
-        Title="Space Haven Save Editor" Width="1360" Height="820" MinWidth="1000" MinHeight="560">
+        Title="Space Haven Save Editor" Width="1360" Height="820" MinWidth="1200" MinHeight="560">
   <DockPanel>
     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,300,Auto,Auto,*,Auto,Auto,Auto" Margin="12" ColumnSpacing="8">
       <TextBlock Text="Save" VerticalAlignment="Center" />
@@ -21,6 +21,16 @@
         <TextBlock Text="{Binding Name}" Classes.changed="{Binding IsChanged}" VerticalAlignment="Center" />
         <NumericUpDown Width="160" Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Increment="1000" FormatString="0" />
       </StackPanel>
+      <Border Grid.Column="4" Margin="16,0" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center" BorderBrush="#ffd54a" BorderThickness="1" CornerRadius="4"
+              Background="Transparent" DataContext="{Binding Aliens}" IsVisible="{Binding, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding Details}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Left" Text="&#x26A0;" FontSize="18" Foreground="#ffd54a" Margin="0,0,8,0" VerticalAlignment="Center" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding Text}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Others}" FontSize="12" TextTrimming="CharacterEllipsis" IsVisible="{Binding Others, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
       <Button Grid.Column="5" Content="Backups" Click="OnManageBackups" IsEnabled="{Binding SelectedSlot, Converter={x:Static ObjectConverters.IsNotNull}}" />
       <Button Grid.Column="6" Content="Game folder" Click="OnPickFolder" />
       <Button Grid.Column="7" Classes="accent" Content="Save changes" Command="{Binding SaveCommand}" />

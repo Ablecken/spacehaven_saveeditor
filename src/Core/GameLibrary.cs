@@ -19,6 +19,8 @@ public sealed partial class GameLibrary
     private readonly Dictionary<int, string?> _partTypes = [];
     private readonly HashSet<int> _rocks = [];
     private readonly Dictionary<int, Ground> _deposits = [];
+    private readonly HashSet<int> _alienCores = [];
+    private readonly Dictionary<int, string> _monsters = [];
     private readonly Dictionary<int, string> _injuries = [];
     private readonly Dictionary<int, string> _badMoods = [];
     private readonly Dictionary<GearSlot, IReadOnlyList<GearInfo>> _gear;
@@ -83,6 +85,15 @@ public sealed partial class GameLibrary
             if (stores is not null) _capacities[id] = stores.Int("capacity");
             var deposit = parts.Select(e => e?.Descendants("mineOrSalvage").FirstOrDefault()).FirstOrDefault(d => d is not null);
             if (deposit is not null) _deposits[id] = DepositOf((string?)deposit.Attribute("type"));
+            if (element.Descendants("preHive").Any()) _alienCores.Add(id);
+        }
+
+        foreach (var monster in Section(haven, "Monster"))
+        {
+            var type = (string?)monster.Element("monsterType")?.Attribute("type");
+            if (type == "Hallucination") continue; // Only in someone's head.
+            var name = texts.GetValueOrDefault(monster.Element("monsterName")?.Int("tid") ?? 0);
+            _monsters[monster.Int("cid")] = name ?? (type == "Egg" ? "Alien Egg" : "Alien");
         }
 
         // A condition that takes health away and heals with time is an injury or illness; the rest are moods and states.
@@ -157,6 +168,12 @@ public sealed partial class GameLibrary
 
     /// <summary>The minerals or salvage an element consists of, or null for anything else.</summary>
     public Ground? Deposit(int elementId) => _deposits.GetValueOrDefault(elementId);
+
+    /// <summary>The growth that turns into an alien hive, and lets out parasites until then.</summary>
+    public bool IsAlienCore(int elementId) => _alienCores.Contains(elementId);
+
+    /// <summary>The name of a kind of alien, or null when it isn't one or isn't real.</summary>
+    public string? MonsterName(int id) => _monsters.GetValueOrDefault(id);
 
     public int? Capacity(int deviceId) => _capacities.TryGetValue(deviceId, out var capacity) ? capacity : null;
 

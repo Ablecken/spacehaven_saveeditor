@@ -14,7 +14,7 @@ public sealed class SaveFile
     private readonly bool _spacedTags;
     private readonly (DateTime Modified, long Length) _stamp;
 
-    private SaveFile(string path, XDocument document, string originalText, (DateTime, long) stamp, IReadOnlyList<Ship> ships, IReadOnlyList<CrewMember> crew, SandboxSwitch? sandbox, Rating? credits)
+    private SaveFile(string path, XDocument document, string originalText, (DateTime, long) stamp, IReadOnlyList<Ship> ships, IReadOnlyList<CrewMember> crew, IReadOnlyList<AlienReport> aliens, ParasiteRemoval parasites, SandboxSwitch? sandbox, Rating? credits)
     {
         Path = path;
         _document = document;
@@ -23,6 +23,8 @@ public sealed class SaveFile
         _stamp = stamp;
         Ships = ships;
         Crew = crew;
+        Aliens = aliens;
+        Parasites = parasites;
         Sandbox = sandbox;
         Credits = credits;
     }
@@ -32,6 +34,11 @@ public sealed class SaveFile
 
     /// <summary>The player's own crew, on whichever ship or shuttle they are.</summary>
     public IReadOnlyList<CrewMember> Crew { get; }
+
+    /// <summary>The player's own ships and bases that have aliens on them.</summary>
+    public IReadOnlyList<AlienReport> Aliens { get; }
+
+    public ParasiteRemoval Parasites { get; }
 
     /// <summary>Null when the save has no setting for it.</summary>
     public SandboxSwitch? Sandbox { get; }
@@ -44,7 +51,7 @@ public sealed class SaveFile
     private IEnumerable<Container> Containers => Ships.SelectMany(s => s.Devices).SelectMany(d => d.Containers);
 
     public bool HasChanges => Containers.Any(c => c.Stocks.Any(s => s.IsChanged)) || Crew.Any(c => c.IsChanged)
-        || Sandbox is { IsChanged: true } || Credits is { IsChanged: true } || ChangedAreas.Any();
+        || Sandbox is { IsChanged: true } || Credits is { IsChanged: true } || ChangedAreas.Any() || Parasites.IsChanged;
 
     public static SaveFile Load(string path, GameLibrary library)
     {
@@ -55,8 +62,10 @@ public sealed class SaveFile
             throw new InvalidDataException("This doesn't look like a Space Haven save: it has no ships.");
         var sector = new Sector(game);
         var ships = shipList.Elements("ship").Select(s => ShipReader.Read(s, library, sector.AreaOf(s))).ToList();
+        var places = shipList.Elements("ship").Concat(game.Element("crafts")?.Elements("c") ?? []).Select(ParasiteFinder.Find).OfType<ParasiteFinder>().ToList();
+        var aliens = places.Select(p => AlienReader.Read(p, library)).OfType<AlienReport>().ToList();
         var credits = game.Element("playerBank") is { } bank ? new Rating("Credits", bank, "ca", 0, MostCredits) : null;
-        return new SaveFile(path, document, text, stamp, ships, CrewReader.Read(game, library), SandboxSwitch.Find(game), credits);
+        return new SaveFile(path, document, text, stamp, ships, CrewReader.Read(game, library), aliens, new ParasiteRemoval(places), SandboxSwitch.Find(game), credits);
     }
 
     /// <summary>Backs up the save folder, then replaces it. Load the file again afterwards to keep editing.</summary>
@@ -72,6 +81,7 @@ public sealed class SaveFile
             foreach (var stock in container.Stocks.Where(s => s.IsChanged))
                 StockWriter.Apply(container, stock);
         foreach (var member in Crew.Where(c => c.IsChanged)) member.Apply();
+        if (Parasites.IsChanged) Parasites.Apply();
         if (Sandbox is { IsChanged: true }) Sandbox.Apply();
         foreach (var area in ChangedAreas) area.Apply();
         Credits?.Apply();

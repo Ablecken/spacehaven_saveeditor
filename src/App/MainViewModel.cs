@@ -32,6 +32,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial CrewViewModel? SelectedCrew { get; set; }
     [ObservableProperty] public partial BuildViewModel? Build { get; set; }
     [ObservableProperty] public partial RatingViewModel? Credits { get; set; }
+    [ObservableProperty] public partial ParasitesViewModel? Parasites { get; set; }
+    [ObservableProperty] public partial AlienWarning? Aliens { get; set; }
     [ObservableProperty] public partial string Filter { get; set; } = "";
     [ObservableProperty] public partial string Status { get; set; } = "Looking for Space Haven...";
 
@@ -148,6 +150,8 @@ public sealed partial class MainViewModel : ObservableObject
             SelectedCrew = Crew.FirstOrDefault(c => c.Member.EntityId == crewId) ?? Crew.FirstOrDefault();
             Build = new BuildViewModel(save, Build?.SelectedShip?.Id, OnEdited);
             Credits = save.Credits is { } credits ? new RatingViewModel(credits, OnEdited) : null;
+            Parasites = new ParasitesViewModel(save.Parasites, OnEdited);
+            Aliens = AlienWarning.For(save.Aliens);
             Status = $"Opened {slot.Name}.";
             return true;
         }

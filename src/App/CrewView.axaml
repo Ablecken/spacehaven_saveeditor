@@ -20,16 +20,23 @@
     </DataTemplate>
   </UserControl.DataTemplates>
   <Grid ColumnDefinitions="240,*">
-    <ListBox ItemsSource="{Binding Crew}" SelectedItem="{Binding SelectedCrew}" Margin="0,0,12,0">
-      <ListBox.ItemTemplate>
-        <DataTemplate x:DataType="app:CrewViewModel">
-          <StackPanel>
-            <TextBlock Text="{Binding FullName}" Classes.changed="{Binding IsChanged}" />
-            <TextBlock Classes="muted" Text="{Binding ShipName}" />
-          </StackPanel>
-        </DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
+    <DockPanel Margin="0,0,12,0">
+      <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="4,12,0,8" DataContext="{Binding Parasites}" IsVisible="{Binding, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Text="Parasites" Classes.changed="{Binding IsChanged}" FontWeight="SemiBold" />
+        <CheckBox Content="Remove all parasites" IsChecked="{Binding IsOn}" IsEnabled="{Binding HasAny}" />
+        <TextBlock Classes="muted" Text="{Binding Found}" TextWrapping="Wrap" />
+      </StackPanel>
+      <ListBox ItemsSource="{Binding Crew}" SelectedItem="{Binding SelectedCrew}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="app:CrewViewModel">
+            <StackPanel>
+              <TextBlock Text="{Binding FullName}" Classes.changed="{Binding IsChanged}" />
+              <TextBlock Classes="muted" Text="{Binding ShipName}" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
 
     <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto">
       <Grid DataContext="{Binding SelectedCrew}" IsVisible="{Binding, Converter={x:Static ObjectConverters.IsNotNull}}"
