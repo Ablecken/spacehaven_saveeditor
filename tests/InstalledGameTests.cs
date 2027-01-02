@@ -18,13 +18,14 @@ public sealed class InstalledGameTests(Xunit.Abstractions.ITestOutputHelper outp
         {
             var save = SaveFile.Load(slot.GameFile, library);
             Assert.Equal(File.ReadAllText(slot.GameFile), save.ToText());
+            if (save.AwayMissionToText() is { } away) Assert.Equal(File.ReadAllText(Path.Combine(Path.GetDirectoryName(slot.GameFile)!, "away_game")), away);
             var stocks = save.Ships.SelectMany(s => s.Devices).SelectMany(d => d.Containers).SelectMany(c => c.Stocks).ToList();
             Assert.DoesNotContain(stocks, s => s.Name.StartsWith("Unknown item"));
             Assert.False(save.HasChanges);
             foreach (var person in save.Crew)
             {
                 Assert.DoesNotContain(person.Gear, g => g.ItemId is { } id && library.ItemName(id).StartsWith("Unknown item"));
-                output.WriteLine($"{person.FullName}: {string.Join(", ", person.Gear.Select(g => g.ItemId is { } id ? library.ItemName(id) : "-"))}; {string.Join(", ", person.BadMoods)}");
+                output.WriteLine($"{person.FullName} ({person.ShipName}{(person.IsAway ? ", away" : "")}): {string.Join(", ", person.Gear.Select(g => g.ItemId is { } id ? library.ItemName(id) : "-"))}; {string.Join(", ", person.Injuries)}; {string.Join(", ", person.BadMoods)}");
             }
             foreach (var a in save.Aliens) output.WriteLine($"{slot.Name}: {a.Ship}: {a.Summary}. {string.Join(" ", a.Details)}");
             output.WriteLine($"{slot.Name}: {save.Ships.Count} ships, {stocks.Count} stocks");

@@ -106,11 +106,13 @@ public sealed class CrewMember
     private readonly int[] _savedTraits;
     private readonly List<int> _traits;
 
-    internal CrewMember(XElement element, string shipName, GameLibrary library)
+    internal CrewMember(XElement element, XElement place, GameLibrary library, bool isAway = false)
     {
         _element = element;
+        Place = place;
         _personality = element.Element("pers")!;
-        ShipName = shipName;
+        ShipName = CrewReader.PlaceName(place);
+        IsAway = isAway;
         FirstName = _savedFirstName = (string?)element.Attribute("name") ?? "";
         LastName = _savedLastName = (string?)element.Attribute("lname") ?? "";
         _savedTraits = _personality.Element("traits")?.Elements("t").Select(t => t.Int("id")).ToArray() ?? [];
@@ -124,7 +126,42 @@ public sealed class CrewMember
         Gear = Enum.GetValues<GearSlot>().Select(slot => new Gear(slot, element)).ToList();
     }
 
+    /// <summary>Someone who isn't in the save yet, with the edits made to the person they are based on.</summary>
+    internal CrewMember(XElement element, XElement place, GameLibrary library, CrewMember basedOn) : this(element, place, library)
+    {
+        IsNew = true;
+        LooksFrom = basedOn.LooksFrom ?? basedOn.FullName;
+        _traits = [.. basedOn.Traits];
+        foreach (var (mine, theirs) in Attributes.Zip(basedOn.Attributes)) mine.Value = theirs.Value;
+        foreach (var (mine, theirs) in Skills.Zip(basedOn.Skills)) (mine.Level.Value, mine.Limit.Value) = (theirs.Level.Value, theirs.Limit.Value);
+        foreach (var (mine, theirs) in Gear.Zip(basedOn.Gear)) mine.ItemId = theirs.ItemId;
+        (Augmentations.First, Augmentations.Second) = (basedOn.Augmentations.First, basedOn.Augmentations.Second);
+    }
+
     public string ShipName { get; }
+
+    /// <summary>On an away mission, so the ship is the one they are visiting.</summary>
+    public bool IsAway { get; }
+
+    /// <summary>The ship or shuttle they are on, or will be on.</summary>
+    internal XElement Place { get; }
+
+    /// <summary>They join when the save is saved.</summary>
+    public bool IsNew { get; }
+
+    /// <summary>Who a new person can look like. Null for everyone else.</summary>
+    public string? LooksFrom { get; }
+
+    /// <summary>Whether a new person looks like the one they are based on. Otherwise the game picks a body, a face and clothes.</summary>
+    public bool KeepLooks { get; set; }
+
+    /// <summary>Prisoners, refugees and the dead are no basis for someone new.</summary>
+    public bool CanBeCopied => NewCrew.IsFree(_element);
+
+    /// <summary>Where someone new can stand to be next to them.</summary>
+    internal (int X, int Y)? Spot => IsAway ? null : NewCrew.SpotOf(_element, Place);
+
+    internal int HomeShipId => _element.Element("ai")?.Int("hsid") ?? 0;
 
     /// <summary>The id is stable between loads, unlike the name.</summary>
     public int EntityId => _element.Int("entId");
@@ -137,6 +174,9 @@ public sealed class CrewMember
     public IReadOnlyList<Skill> Skills { get; }
     public Augmentations Augmentations { get; }
     public IReadOnlyList<Gear> Gear { get; }
+    /// <summary>False for someone who was added here and whom the game hasn't loaded yet.</summary>
+    public bool HasCondition => _element.Element("props") is not null;
+
     public int Health => Property("Health");
     public int Rest => Property("Rest");
     public IEnumerable<string> Injuries => _injuries.Select(i => i.Name);
@@ -157,7 +197,7 @@ public sealed class CrewMember
     public bool TraitsAreChanged => !_traits.SequenceEqual(_savedTraits);
 
     public bool IsChanged =>
-        FirstName != _savedFirstName || LastName != _savedLastName || HealInjuries || RestFully || ClearBadMoods || FillFood
+        IsNew || FirstName != _savedFirstName || LastName != _savedLastName || HealInjuries || RestFully || ClearBadMoods || FillFood
         || TraitsAreChanged || Augmentations.IsChanged
         || Attributes.Any(a => a.IsChanged) || Skills.Any(s => s.IsChanged) || Gear.Any(g => g.IsChanged);
 
@@ -168,8 +208,11 @@ public sealed class CrewMember
 
     public void RemoveTrait(int id) => _traits.RemoveAll(t => t == id);
 
+    internal XElement CopyFor(int id, XElement ship, (int X, int Y) spot) => NewCrew.Copy(_element, id, ship, spot);
+
     internal void Apply()
     {
+        if (IsNew) Join();
         if (FirstName != _savedFirstName) _element.SetAttributeValue("name", FirstName);
         if (LastName != _savedLastName) _element.SetAttributeValue("lname", LastName);
         foreach (var attribute in Attributes) attribute.Apply();
@@ -184,6 +227,12 @@ public sealed class CrewMember
         if (RestFully && _element.Element("props")?.Element("Rest") is { } rest)
             foreach (var tiredness in rest.Elements().Where(e => e.Name == "awl" || e.Name == "wol"))
                 tiredness.SetAttributeValue("change", 0);
+    }
+
+    private void Join()
+    {
+        if (!KeepLooks) NewCrew.RemoveLooks(_element);
+        Place.Element("characters")!.AddWithIndent(_element);
     }
 
     private void ApplyTraits()
@@ -236,13 +285,16 @@ internal static class CrewReader
     ];
 
     /// <summary>Anyone flying a shuttle is saved with the craft instead of the ship.</summary>
-    public static List<CrewMember> Read(XElement game, GameLibrary library) =>
-        (from place in (game.Element("ships")?.Elements("ship") ?? []).Concat(game.Element("crafts")?.Elements("c") ?? [])
+    public static IEnumerable<XElement> Places(XElement? game) =>
+        (game?.Element("ships")?.Elements("ship") ?? []).Concat(game?.Element("crafts")?.Elements("c") ?? []);
+
+    public static List<CrewMember> Read(XElement? game, GameLibrary library, bool isAway) =>
+        (from place in Places(game)
          from person in place.Element("characters")?.Elements("c") ?? []
          where (string?)person.Attribute("side") == "Player" && person.Element("pers")?.Element("skills") is not null
-         select new CrewMember(person, PlaceName(place), library)).ToList();
+         select new CrewMember(person, place, library, isAway)).ToList();
 
-    private static string PlaceName(XElement place) =>
+    public static string PlaceName(XElement place) =>
         (string?)place.Attribute("sname") ?? (string?)place.Attribute("cname") ?? "Unnamed ship";
 
     public static List<Skill> ReadSkills(XElement personality, GameLibrary library)

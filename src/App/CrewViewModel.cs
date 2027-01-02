@@ -26,7 +26,10 @@ public sealed partial class CrewViewModel : ObservableObject
     }
 
     public CrewMember Member { get; }
-    public string ShipName => Member.ShipName;
+    public string ShipName => IsNew ? $"New on {Member.ShipName}" : Member.IsAway ? $"Away mission on {Member.ShipName}" : Member.ShipName;
+    public bool IsNew => Member.IsNew;
+    public string KeepLooksText => $"Look just like {Member.LooksFrom}";
+    public bool CanBeCopied => Member.CanBeCopied;
     public string FullName => Member.FullName;
     public bool IsChanged => Member.IsChanged;
     public IReadOnlyList<RatingViewModel> Attributes { get; }
@@ -41,8 +44,9 @@ public sealed partial class CrewViewModel : ObservableObject
     public bool HasBadMoods => Member.BadMoods.Any();
     public string BadMoods => HasBadMoods ? string.Join(", ", Member.BadMoods.GroupBy(m => m).Select(m => m.Count() > 1 ? $"{m.Key} x{m.Count()}" : m.Key)) : "None right now.";
 
-    public string Condition =>
-        $"Health {Member.Health} and rest {Member.Rest} when the game last saved. " + (HasInjuries ? $"Has: {string.Join(", ", Member.Injuries)}." : "No injuries or illnesses.");
+    public string Condition => !Member.HasCondition
+        ? "Fit and well. The game hasn't loaded them yet."
+        : $"Health {Member.Health} and rest {Member.Rest} when the game last saved. " + (HasInjuries ? $"Has: {string.Join(", ", Member.Injuries)}." : "No injuries or illnesses.");
 
     public string FirstName
     {
@@ -148,6 +152,17 @@ public sealed partial class CrewViewModel : ObservableObject
         {
             if (value == Member.FillFood) return;
             Member.FillFood = value;
+            OnEdited();
+        }
+    }
+
+    public bool KeepLooks
+    {
+        get => Member.KeepLooks;
+        set
+        {
+            if (value == Member.KeepLooks) return;
+            Member.KeepLooks = value;
             OnEdited();
         }
     }

@@ -74,6 +74,8 @@ On the map, general storages are green, everything else that holds items is blue
 
 Pick someone on the left. The list has your own crew, on whichever ship or shuttle they are.
 
+Crew on an away mission are listed too, with **Away mission on** and the name of the ship they're visiting. Save in the game during the mission, and you can heal them and change everything else here like for anyone at home.
+
 | What | Limits |
 | --- | --- |
 | First and last name | The first name can't be empty |
@@ -95,9 +97,21 @@ If someone's skill was 0, the game had turned that job off for them. Turn it on 
 
 Health and rest can't be typed in, because the game works them out again when it loads the save. Healing and clearing tiredness change what it works them out from.
 
+### Add crew members
+
+**Add crew member**, under the list of people, gives you a new one. They start with the traits, attributes, skills, augmentations and gear of whoever you have selected, and with a made-up name. Change whatever you like, then click **Save changes**.
+
+- The game picks their body, face and clothes when it loads the save. Tick **Look just like...** to get a twin instead.
+- They show up next to the person you had selected. If that person is out in a shuttle, in space or on an away mission, they show up next to someone on board one of your ships.
+- They start healthy, fed and rested, and don't know anybody yet.
+- You need air, food and beds for them, like for anyone else.
+- Changed your mind? **Don't add this person** takes them off the list, as long as you haven't saved.
+
+You can't base someone on a prisoner or a refugee.
+
 ### Parasites
 
-**Remove all parasites**, under the list of people, gets rid of every parasite on your ships, bases and shuttles when you save. The line under it says what there is to remove:
+**Remove all parasites**, under the list of people, gets rid of every parasite on your ships, bases and shuttles, and on crew on an away mission, when you save. The line under it says what there is to remove:
 
 - Parasites that are loose, even the ones still hiding.
 - Parasites that haven't hatched yet. The corpse they're in stays.

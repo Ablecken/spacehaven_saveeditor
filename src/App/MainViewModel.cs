@@ -29,7 +29,10 @@ public sealed partial class MainViewModel : ObservableObject
     public partial Ship? SelectedShip { get; set; }
 
     [ObservableProperty] public partial DeviceViewModel? SelectedDevice { get; set; }
-    [ObservableProperty] public partial CrewViewModel? SelectedCrew { get; set; }
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddCrewCommand))]
+    public partial CrewViewModel? SelectedCrew { get; set; }
+
     [ObservableProperty] public partial BuildViewModel? Build { get; set; }
     [ObservableProperty] public partial RatingViewModel? Credits { get; set; }
     [ObservableProperty] public partial ParasitesViewModel? Parasites { get; set; }
@@ -183,6 +186,35 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (Devices.All(d => d.Device != device)) Filter = "";
         SelectedDevice = Devices.FirstOrDefault(d => d.Device == device);
+    }
+
+    private bool CanAddCrew => SelectedCrew is { CanBeCopied: true };
+
+    [RelayCommand(CanExecute = nameof(CanAddCrew))]
+    private void AddCrew()
+    {
+        if (_save is not { } save || SelectedCrew is not { } basedOn) return;
+        if (save.AddCrew(basedOn.Member) is not { } member)
+        {
+            Status = "There's nobody on board one of your ships for a new person to stand next to. Get someone on board in the game, save there and try again.";
+            return;
+        }
+        var added = new CrewViewModel(member, _library!, OnEdited);
+        Crew.Add(added);
+        SelectedCrew = added;
+        OnEdited();
+        Status = $"{member.FullName} joins {member.ShipName} with what {basedOn.FullName} can do and carries. Click Save changes to keep them.";
+    }
+
+    [RelayCommand]
+    private void RemoveNewCrew(CrewViewModel person)
+    {
+        _save?.RemoveNewCrew(person.Member);
+        var index = Crew.IndexOf(person);
+        Crew.Remove(person);
+        SelectedCrew = Crew[Math.Max(index - 1, 0)];
+        OnEdited();
+        Status = $"{person.FullName} won't be added.";
     }
 
     private void OnEdited() => HasChanges = _save?.HasChanges == true;

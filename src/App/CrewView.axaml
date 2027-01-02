@@ -26,6 +26,10 @@
         <CheckBox Content="Remove all parasites" IsChecked="{Binding IsOn}" IsEnabled="{Binding HasAny}" />
         <TextBlock Classes="muted" Text="{Binding Found}" TextWrapping="Wrap" />
       </StackPanel>
+      <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="4,8,0,0">
+        <Button Content="Add crew member" Command="{Binding AddCrewCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        <TextBlock Classes="muted" Text="Starts with the skills, traits and gear of the person selected above." TextWrapping="Wrap" />
+      </StackPanel>
       <ListBox ItemsSource="{Binding Crew}" SelectedItem="{Binding SelectedCrew}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="app:CrewViewModel">
@@ -43,6 +47,12 @@
             ColumnDefinitions="320,360,320" ColumnSpacing="28" HorizontalAlignment="Left">
         <StackPanel Spacing="8">
           <TextBlock Text="{Binding FullName}" FontSize="20" FontWeight="SemiBold" />
+          <StackPanel Spacing="4" IsVisible="{Binding IsNew}">
+            <TextBlock Classes="muted" Text="New. The game picks their body, face and clothes when it loads the save, unless you tick this." TextWrapping="Wrap" />
+            <CheckBox Content="{Binding KeepLooksText}" IsChecked="{Binding KeepLooks}" />
+            <Button Content="Don't add this person" CommandParameter="{Binding}"
+                    Command="{Binding $parent[UserControl].((app:MainViewModel)DataContext).RemoveNewCrewCommand}" />
+          </StackPanel>
           <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
             <StackPanel>
               <TextBlock Classes="muted" Text="First name" />
@@ -112,13 +122,15 @@
         </StackPanel>
 
         <StackPanel Grid.Column="2" Spacing="8">
-          <TextBlock Text="Condition" FontWeight="SemiBold" Margin="0,4,0,0" />
-          <TextBlock Text="{Binding Condition}" TextWrapping="Wrap" />
-          <CheckBox Content="Heal all injuries and illnesses" IsChecked="{Binding HealInjuries}" IsEnabled="{Binding HasInjuries}" />
-          <CheckBox Content="Clear tiredness" IsChecked="{Binding RestFully}" />
-          <CheckBox Content="Fill food" IsChecked="{Binding FillFood}" />
-          <CheckBox Content="Clear bad moods" IsChecked="{Binding ClearBadMoods}" IsEnabled="{Binding HasBadMoods}" />
-          <TextBlock Classes="muted" Text="{Binding BadMoods}" TextWrapping="Wrap" />
+          <StackPanel Spacing="8" IsVisible="{Binding !IsNew}">
+            <TextBlock Text="Condition" FontWeight="SemiBold" Margin="0,4,0,0" />
+            <TextBlock Text="{Binding Condition}" TextWrapping="Wrap" />
+            <CheckBox Content="Heal all injuries and illnesses" IsChecked="{Binding HealInjuries}" IsEnabled="{Binding HasInjuries}" />
+            <CheckBox Content="Clear tiredness" IsChecked="{Binding RestFully}" />
+            <CheckBox Content="Fill food" IsChecked="{Binding FillFood}" />
+            <CheckBox Content="Clear bad moods" IsChecked="{Binding ClearBadMoods}" IsEnabled="{Binding HasBadMoods}" />
+            <TextBlock Classes="muted" Text="{Binding BadMoods}" TextWrapping="Wrap" />
+          </StackPanel>
 
           <TextBlock Text="Augmentations" FontWeight="SemiBold" Margin="0,12,0,0" />
           <ContentControl Content="{Binding FirstAugmentation}" />

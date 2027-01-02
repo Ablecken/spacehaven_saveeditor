@@ -3,37 +3,39 @@ using System.Xml.Linq;
 
 namespace SpaceHavenEditor.Core;
 
-/// <summary>A save's "game" file. Only what was edited is changed; the rest is written back as it was.</summary>
+/// <summary>A save's "game" file, and the file with the crew on an away mission when there is one.</summary>
 public sealed class SaveFile
 {
     /// <summary>The game counts credits in 32 bits. This leaves it plenty of room to add more.</summary>
     private const int MostCredits = 999_999_999;
 
-    private readonly XDocument _document;
-    private readonly string _newLine;
-    private readonly bool _spacedTags;
-    private readonly (DateTime Modified, long Length) _stamp;
+    private readonly GameDocument _main;
+    private readonly GameDocument? _away;
+    private readonly GameLibrary _library;
+    private readonly List<CrewMember> _crew;
+    private readonly XElement? _masterData;
 
-    private SaveFile(string path, XDocument document, string originalText, (DateTime, long) stamp, IReadOnlyList<Ship> ships, IReadOnlyList<CrewMember> crew, IReadOnlyList<AlienReport> aliens, ParasiteRemoval parasites, SandboxSwitch? sandbox, Rating? credits)
+    private SaveFile(GameDocument main, GameDocument? away, GameLibrary library, IReadOnlyList<Ship> ships, List<CrewMember> crew, IReadOnlyList<AlienReport> aliens, ParasiteRemoval parasites, SandboxSwitch? sandbox, Rating? credits)
     {
-        Path = path;
-        _document = document;
-        _newLine = originalText.Contains("\r\n") ? "\r\n" : "\n";
-        _spacedTags = originalText.Contains(" />");
-        _stamp = stamp;
+        _main = main;
+        _away = away;
+        _library = library;
+        _masterData = main.Root.Element("masterData");
         Ships = ships;
-        Crew = crew;
+        _crew = crew;
         Aliens = aliens;
         Parasites = parasites;
         Sandbox = sandbox;
         Credits = credits;
     }
 
-    public string Path { get; }
+    public string Path => _main.Path;
+
+    private IEnumerable<GameDocument> Files => _away is null ? [_main] : [_main, _away];
     public IReadOnlyList<Ship> Ships { get; }
 
-    /// <summary>The player's own crew, on whichever ship or shuttle they are.</summary>
-    public IReadOnlyList<CrewMember> Crew { get; }
+    /// <summary>The player's own crew, on whichever ship or shuttle they are, or on an away mission.</summary>
+    public IReadOnlyList<CrewMember> Crew => _crew;
 
     /// <summary>The player's own ships and bases that have aliens on them.</summary>
     public IReadOnlyList<AlienReport> Aliens { get; }
@@ -55,24 +57,52 @@ public sealed class SaveFile
 
     public static SaveFile Load(string path, GameLibrary library)
     {
-        var stamp = Stamp(path);
-        var text = File.ReadAllText(path);
-        var document = GameXml.Parse(text);
-        if (document.Root is not { } game || game.Element("ships") is not { } shipList)
+        var main = GameDocument.Load(path);
+        var game = main.Root;
+        if (game.Element("ships") is not { } shipList)
             throw new InvalidDataException("This doesn't look like a Space Haven save: it has no ships.");
+        var away = GameDocument.LoadAwayMission(path);
         var sector = new Sector(game);
         var ships = shipList.Elements("ship").Select(s => ShipReader.Read(s, library, sector.AreaOf(s))).ToList();
-        var places = shipList.Elements("ship").Concat(game.Element("crafts")?.Elements("c") ?? []).Select(ParasiteFinder.Find).OfType<ParasiteFinder>().ToList();
-        var aliens = places.Select(p => AlienReader.Read(p, library)).OfType<AlienReport>().ToList();
+        var places = CrewReader.Places(game).Concat(CrewReader.Places(away?.Root)).Select(p => new ParasiteFinder(p)).ToList();
+        var aliens = places.Where(p => p.IsPlayers).Select(p => AlienReader.Read(p, library)).OfType<AlienReport>().ToList();
         var credits = game.Element("playerBank") is { } bank ? new Rating("Credits", bank, "ca", 0, MostCredits) : null;
-        return new SaveFile(path, document, text, stamp, ships, CrewReader.Read(game, library), aliens, new ParasiteRemoval(places), SandboxSwitch.Find(game), credits);
+        var crew = CrewReader.Read(game, library, isAway: false).Concat(CrewReader.Read(away?.Root, library, isAway: true)).ToList();
+        return new SaveFile(main, away, library, ships, crew, aliens, new ParasiteRemoval(places), SandboxSwitch.Find(game), credits);
+    }
+
+    /// <summary>
+    /// Adds someone with the traits, attributes, skills, augmentations and gear of someone else. They get a name of their own,
+    /// and stand next to that person or, when that person isn't on board a ship, next to someone who is.
+    /// </summary>
+    /// <returns>Null when nobody is on board one of the player's ships, or when this person can't be copied.</returns>
+    public CrewMember? AddCrew(CrewMember basedOn)
+    {
+        if (!basedOn.CanBeCopied || _masterData is null) return null;
+        var host = _crew.Where(c => c.Spot is not null)
+            .OrderByDescending(c => c == basedOn).ThenByDescending(c => c.Place.Int("sid") == basedOn.HomeShipId).FirstOrDefault();
+        if (host?.Spot is not { } spot) return null;
+
+        // The game hands out ids by counting up, for people and items alike.
+        var id = Math.Max(_masterData.Int("idCounter"), _crew.Max(c => c.EntityId)) + 1;
+        var added = new CrewMember(basedOn.CopyFor(id, host.Place, spot), host.Place, _library, basedOn);
+        (added.FirstName, added.LastName) = NewCrew.PickName(_crew.Select(c => c.FirstName));
+        _crew.Add(added);
+        return added;
+    }
+
+    /// <summary>Takes back someone who hasn't been saved yet.</summary>
+    public void RemoveNewCrew(CrewMember member)
+    {
+        if (!member.IsNew) throw new ArgumentException("Only someone new can be removed.", nameof(member));
+        _crew.Remove(member);
     }
 
     /// <summary>Backs up the save folder, then replaces it. Load the file again afterwards to keep editing.</summary>
     /// <returns>The backup.</returns>
     public Backup Save(BackupStore backups)
     {
-        if (Stamp(Path) != _stamp)
+        if (Files.Any(f => f.ChangedOnDisk))
             throw new IOException("The save changed on disk after it was opened, so nothing was written. Reload it and redo the edit.");
 
         var backup = backups.Create(BackupReason.Edit);
@@ -81,30 +111,32 @@ public sealed class SaveFile
             foreach (var stock in container.Stocks.Where(s => s.IsChanged))
                 StockWriter.Apply(container, stock);
         foreach (var member in Crew.Where(c => c.IsChanged)) member.Apply();
+        if (Crew.Where(c => c.IsNew).Select(c => c.EntityId).DefaultIfEmpty().Max() is > 0 and var newest) _masterData!.SetAttributeValue("idCounter", newest);
         if (Parasites.IsChanged) Parasites.Apply();
         if (Sandbox is { IsChanged: true }) Sandbox.Apply();
         foreach (var area in ChangedAreas) area.Apply();
         Credits?.Apply();
 
-        var temporary = Path + ".editing";
+        // Write and check every file first, so that a problem with one leaves them all as they were.
+        var written = Files.Select(f => (File: f, Temporary: f.Path + ".editing")).ToList();
         try
         {
-            File.WriteAllText(temporary, ToText(), new UTF8Encoding(false));
-            GameXml.Check(temporary);
-            File.Move(temporary, Path, overwrite: true);
+            foreach (var (file, temporary) in written)
+            {
+                File.WriteAllText(temporary, file.ToText(), new UTF8Encoding(false));
+                GameXml.Check(temporary);
+            }
+            foreach (var (file, temporary) in written) File.Move(temporary, file.Path, overwrite: true);
         }
         finally
         {
-            File.Delete(temporary);
+            foreach (var (_, temporary) in written) File.Delete(temporary);
         }
         return backup;
     }
 
-    public string ToText() => GameXml.ToText(_document, _newLine, _spacedTags);
+    public string ToText() => _main.ToText();
 
-    private static (DateTime, long) Stamp(string path)
-    {
-        var info = new FileInfo(path);
-        return (info.LastWriteTimeUtc, info.Length);
-    }
+    /// <summary>Null when nobody is on an away mission.</summary>
+    public string? AwayMissionToText() => _away?.ToText();
 }

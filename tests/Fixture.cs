@@ -75,6 +75,7 @@ public sealed class Fixture : IDisposable
 
     public const string Xml = """
         <game mode="Normal" note="a &amp; b">
+          <masterData idCounter="500" />
           <playerBank s="Player" ca="5797" cr="0" />
           <ships>
             <ship sid="42" sname="TESTER">
@@ -139,7 +140,7 @@ public sealed class Fixture : IDisposable
                 </l>
               </e>
               <characters>
-                <c entId="44" side="Player" name="Ann" lname="Bell">
+                <c cid="89" task="Sit" x="4.0" y="6.0" entId="44" dir="D3" side="Player" fac="461" insx="5" insy="7" name="Ann" lname="Bell" bb="f" bs="1" bh="f" bp="2" orgColor="2361" colorSet="2361">
                   <props>
                     <Health v="74" ltv="80" />
                     <Food v="100" ltv="41">
@@ -151,7 +152,10 @@ public sealed class Fixture : IDisposable
                       <wol type="Rest" change="-5" />
                     </Rest>
                   </props>
-                  <pers>
+                  <ai in="1" tt="WorkConsole" hsid="42" hobid="77">
+                    <curjob type="Mine" />
+                  </ai>
+                  <pers bsid="3102" fmpm="5">
                     <attr>
                       <a points="3" id="212" />
                     </attr>
@@ -164,11 +168,20 @@ public sealed class Fixture : IDisposable
                       <c id="82" level="1" />
                       <c id="83" level="1" />
                     </conditions>
+                    <memory>
+                      <cm conditionId="82" levelsGot="0" sig="77" />
+                    </memory>
+                    <sociality>
+                      <relationships>
+                        <l targetId="45" friendship="60" />
+                      </relationships>
+                    </sociality>
                     <skills>
                       <s sk="2" level="1" pot="2" mxp="3" mxn="5" exp="33" expd="0" />
                       <s sk="12" level="1" mxn="1" exp="0" expd="0" />
                     </skills>
                   </pers>
+                  <colors skinSet="744" sh="11" />
                   <inv>
                     <b eid="13" x="0.0" y="0.0" id="13" grndTime="0" itid="500" />
                   </inv>

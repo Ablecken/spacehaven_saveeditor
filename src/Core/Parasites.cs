@@ -2,23 +2,34 @@ using System.Xml.Linq;
 
 namespace SpaceHavenEditor.Core;
 
-/// <summary>Every parasite on one of the player's ships, bases or shuttles, whatever stage it is in.</summary>
+/// <summary>
+/// Every parasite on one of the player's ships, bases or shuttles, whatever stage it is in. Anywhere else, only what is wrong
+/// with the player's own crew there.
+/// </summary>
 internal sealed class ParasiteFinder
 {
     /// <summary>The conditions of someone with a parasite on their face, and of someone who will burst into spores.</summary>
     private const int OnFace = 4079, Spores = 3118;
 
-    private ParasiteFinder(XElement place)
+    public ParasiteFinder(XElement place)
     {
         Place = place;
-        Loose = place.Elements("parasites").Elements("p").Where(p => (string?)p.Attribute("done") != "true").ToList();
+        IsPlayers = (string?)(place.Element("settings")?.Attribute("owner") ?? place.Attribute("side")) == "Player";
+        var people = place.Elements("characters").Elements("c").Where(c => IsPlayers || (string?)c.Attribute("side") == "Player").ToList();
+        var ids = people.Select(p => p.Int("entId")).ToHashSet();
+        Loose = place.Elements("parasites").Elements("p")
+            .Where(p => (string?)p.Attribute("done") != "true" && (IsPlayers || ids.Contains(p.Int("attachedTo")))).ToList();
         // The game keeps the parasite inside the body until it hatches, and an empty cdata after that.
-        InBodies = place.Descendants("cdata").Elements("parasite").ToList();
-        Infections = ConditionsOf(place, Spores);
-        OnFaces = ConditionsOf(place, OnFace);
+        InBodies = !IsPlayers ? [] : place.Descendants("cdata").Elements("parasite").ToList();
+        Infections = ConditionsOf(people, Spores);
+        OnFaces = ConditionsOf(people, OnFace);
     }
 
     public XElement Place { get; }
+
+    /// <summary>Whether the ship, base or shuttle is the player's.</summary>
+    public bool IsPlayers { get; }
+
     public IReadOnlyList<XElement> Loose { get; }
     public IReadOnlyList<XElement> InBodies { get; }
 
@@ -28,17 +39,10 @@ internal sealed class ParasiteFinder
     /// <summary>What a parasite on someone's face does to them. The parasite itself is one of the loose ones.</summary>
     public IReadOnlyList<XElement> OnFaces { get; }
 
-    /// <returns>Null when the ship or shuttle isn't the player's.</returns>
-    public static ParasiteFinder? Find(XElement place)
-    {
-        var owner = place.Element("settings")?.Attribute("owner") ?? place.Attribute("side");
-        return (string?)owner == "Player" ? new ParasiteFinder(place) : null;
-    }
-
     public static XElement PersonWith(XElement condition) => condition.Ancestors("c").First(c => c.Element("pers") is not null);
 
-    private static List<XElement> ConditionsOf(XElement place, int id) =>
-        place.Elements("characters").Elements("c").Elements("pers").Elements("conditions").Elements("c").Where(c => c.Int("id") == id).ToList();
+    private static List<XElement> ConditionsOf(IEnumerable<XElement> people, int id) =>
+        people.Elements("pers").Elements("conditions").Elements("c").Where(c => c.Int("id") == id).ToList();
 }
 
 /// <summary>Takes every parasite off the player's ships, bases, shuttles and crew.</summary>
